@@ -14,6 +14,8 @@ layout: default
 
 ### [Make an Animated GIF](gif)
 
+### [Make Sprite Sheets for GameMaker](sprites)
+
 ------
 
 END
