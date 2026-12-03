@@ -31,8 +31,63 @@ Create two single-row PNGs: an **8-frame walk loop** and a **3-frame jump sheet*
 
 ### 3. Use the sheets in GameMaker
 
-Drag both PNGs into GameMaker’s **Asset Browser**. The `_strip8` and `_strip3` filenames tell GameMaker how to split them. Give both sprites the same bottom-center origin.
+Start with a PNG containing one horizontal row of equal-sized frames, with one pose per column. The leftmost frame will be the standing pose.
 
-- **Walking:** Loop `spr_walk` at 12 FPS.
-- **Standing:** Hold **Piskel frame 3** of `spr_walk`. GameMaker counts from zero, so set `image_speed = 0` and `image_index = 2`. Set `image_speed = 1` when walking resumes.
-- **Jumping:** Set `image_speed = 0` and select the `spr_jump` frame that matches the motion: `0` rising, `1` at the apex, `2` falling. Use frame `2` when the character walks off a ledge.
+#### 1. Start a project and import the sprite
+
+1. Open GameMaker and choose **New → Game → Blank Pixel Game**. Name the project, choose a save location, and click **Let's Go!**
+2. In Finder or File Explorer, name your PNG `spr_player_strip2.png` for two columns. Replace `2` with your column count. For example, eight columns use `spr_player_strip8.png`.
+3. Drag the PNG into the **Asset Browser** on the right. Double-click the new `spr_player` asset. In the Sprite Editor, check that you see one frame per column.
+4. Above the sprite preview, open the dropdown beside the **Origin** X and Y boxes and choose **Bottom Centre**. This anchors the character at its feet when it turns.
+
+#### 2. Create the player object
+
+1. Right-click an empty spot in the **Asset Browser** and choose **Create → Object**. If the option is hard to find, close the menu and press **right Option + O** on Mac or **right Alt + O** on Windows. Name the object `obj_player` and press **Enter**.
+2. In the **Object Editor**, click the **Sprite** box and select `spr_player`.
+
+#### 3. Add the Create event
+
+In `obj_player`'s **Events** panel, click **Add Event → Create**. Choose **GML Code** if prompted. This code runs once when the player appears. Paste it into the event and set `sheet_columns` to the number in your PNG filename. Set `right_facing_scale` to match the way your artwork faces.
+
+```gml
+sheet_columns = 2;       // Number of columns in your sheet.
+move_speed = 3;          // Pixels to move per game step.
+right_facing_scale = -1; // Use -1 for left-facing art, 1 for right-facing art.
+
+image_xscale = right_facing_scale; // Start facing right.
+image_speed = 0;                   // The Step event will advance the frames.
+```
+
+#### 4. Add the Step event
+
+In the same **Events** panel, click **Add Event → Step → Step**. Paste this code. It runs every game step.
+
+** THE BELOW IS GML**
+
+// Read the arrow keys. Right increases x, and down increases y.
+var move_x = keyboard_check(vk_right) - keyboard_check(vk_left);
+var move_y = keyboard_check(vk_down) - keyboard_check(vk_up);
+var input_length = point_distance(0, 0, move_x, move_y);
+
+// Mirror the sprite for left or right. Moving straight up or down keeps its facing.
+if (move_x != 0) {
+    image_xscale = move_x * right_facing_scale;
+}
+
+if (input_length > 0) {
+    // Keep diagonal movement at the same speed as horizontal or vertical movement.
+    x += move_x * move_speed / input_length;
+    y += move_y * move_speed / input_length;
+
+    // Show each frame for eight steps and wrap to the first after the last column.
+    image_index = (image_index + 1 / 8) mod sheet_columns;
+} else {
+    image_index = 0; // Show the standing pose when stopped.
+}
+
+
+#### 5. Place the player and run
+
+1. In the **Asset Browser**, double-click `Room1`. Select **Instances** in the room's **Layers** panel.
+2. Drag `obj_player` from the Asset Browser into the middle of the room.
+3. Click **Run ▶** in the top toolbar, then click inside the game window. Use the arrow keys to walk. Try moving left, then straight up. The character should keep facing left as it moves up. Release the keys to see the standing pose.
